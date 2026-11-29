@@ -112,6 +112,7 @@ class GlobalParameters extends Cloneable {
   var symexMaxDepth : Option[Int] = None
   var symexChoiceOrder = GlobalParameters.SymexChoiceOrder.Guided
   var symexSubsumption = GlobalParameters.SymexSubsumption.Union
+  var symexSimpStages = true
   var sldAtomSelection =
     GlobalParameters.SLDAtomSelection.FewestCoveringAncestors
   var global = false
@@ -220,6 +221,7 @@ class GlobalParameters extends Cloneable {
     that.symexMaxDepth = this.symexMaxDepth
     that.symexChoiceOrder = this.symexChoiceOrder
     that.symexSubsumption = this.symexSubsumption
+    that.symexSimpStages = this.symexSimpStages
     that.sldAtomSelection = this.sldAtomSelection
     that.disjunctive = this.disjunctive
     that.splitClauses = this.splitClauses
@@ -399,6 +401,15 @@ object Main {
             case _ =>
               println("Unknown argument for -symSubsumption:, using union.")
               GlobalParameters.SymexSubsumption.Union
+          }
+          arguments(rest)
+      case opt :: rest if (opt startsWith "-symSimpStages:") =>
+          symexSimpStages = opt.drop("-symSimpStages:".length) match {
+            case "all"  => true
+            case "none" => false
+            case _ =>
+              println("Unknown argument for -symSimpStages:, using all.")
+              true
           }
           arguments(rest)
       case opt :: rest if (opt startsWith "-sldAtomSelect:") =>
@@ -639,6 +650,11 @@ object Main {
           "                      pairwise: also those subsumed by one,\n" +
           "                      union: also single-atom ones subsumed by\n" +
           "                      several together (default)}\n" +
+          " -symSimpStages:x  Stages of the constraint simplifier in\n" +
+          "                   symbolic execution\n" +
+          "                     {all: all stages (default),\n" +
+          "                      none: no stages, only reduction and the\n" +
+          "                      elimination of local symbols}\n" +
           " -sldAtomSelect:x  Atom resolved next in a goal by -sym:sld\n" +
           "                     {ancestors: fewest ancestors with the same\n" +
           "                      predicate, then newest (default),\n" +

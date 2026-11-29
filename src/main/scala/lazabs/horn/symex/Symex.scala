@@ -98,7 +98,8 @@ abstract class Symex[CC](iClauses:    Iterable[CC])(
   implicit val symex_sf: SymexSymbolFactory =
     new SymexSymbolFactory(theories, prover)
 
-  val simplifier = new ConstraintSimplifier
+  val simplifier =
+    new ConstraintSimplifier(lazabs.GlobalParameters.get.symexSimpStages)
 
   val normalizer = new ConstraintNormalizer
 

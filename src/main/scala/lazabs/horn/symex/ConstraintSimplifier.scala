@@ -45,7 +45,8 @@ import scala.collection.immutable.BitSet
 /**
  * Simplification of constraints, based on ConjunctEliminator.
  */
-class ConstraintSimplifier(implicit symex_sf : SymexSymbolFactory) {
+class ConstraintSimplifier(withSimpStages : Boolean = true)(
+    implicit symex_sf : SymexSymbolFactory) {
 
   // logging
   private val collectStats  = lazabs.GlobalParameters.get.log
@@ -670,8 +671,8 @@ class ConstraintSimplifier(implicit symex_sf : SymexSymbolFactory) {
 
     @annotation.tailrec
     def run(conj : Conjunction) : Conjunction = {
-      val staged = stages.foldLeft(conj) { case (c, (name, stage)) =>
-        runStage(name, stage, c)
+      val staged = (if (withSimpStages) stages else Nil).foldLeft(conj) {
+        case (c, (name, stage)) => runStage(name, stage, c)
       }
       // alternate between running the reducer, which applies additional
       // simplification rules
