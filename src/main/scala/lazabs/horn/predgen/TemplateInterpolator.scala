@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2011-2024 Philipp Ruemmer and Pavle Subotic.
+ * Copyright (c) 2011-2026 Philipp Ruemmer and Pavle Subotic.
  * All rights reserved.
  * 
  * Redistribution and use in source and binary forms, with or without
@@ -31,7 +31,8 @@
 package lazabs.horn.predgen
 
 import lazabs.horn.abstractions.{AbsLattice, TermSubsetLattice, ProductLattice,
-                                 TermExtendingLattice, MUXSearcher,
+                                 TermExtendingLattice, BitSetLattice,
+                                 MUXSearcher,
                                  TermIneqLattice, PredicateLattice,
                                  AbstractionRecord}
 import AbstractionRecord.AbstractionMap
@@ -46,8 +47,7 @@ import ap.terfor.preds.{Predicate, Atom}
 import ap.terfor.equations.ReduceWithEqs
 import ap.terfor.substitutions.{ConstantSubst, VariableSubst}
 import ap.proof.{ModelSearchProver, QuantifierElimProver}
-import ap.util.Seqs
-import ap.util.Timeout
+import ap.util.{Timeout, Seqs, OpCounters}
 
 import lazabs.horn.Util._
 import PredicateGenerator.{AndOrNode, AndNode, OrNode}
@@ -104,9 +104,12 @@ object TemplateInterpolator {
 
   //////////////////////////////////////////////////////////////////////////////
 
-  def interpolatingPredicateGenCEXAbsGen(absMap : AbstractionMap, timeout : Long) =
-    abstractInterpolatingPredicateGen(x => createAbstractConstraintTreesGen(x, absMap, timeout),
-                                      true) _
+  def interpolatingPredicateGenCEXAbsGen(absMap         : AbstractionMap,
+                                         timeout        : Long,
+                                         counterTimeout : Long) =
+    abstractInterpolatingPredicateGen(
+      x => createAbstractConstraintTreesGen(x, absMap, timeout, counterTimeout),
+      true) _
 
   private def abstractInterpolatingPredicateGen(
                 constraintGen : Tree[Either[NormClause, RelationSymbol]] =>
@@ -211,9 +214,10 @@ object TemplateInterpolator {
     val Timeout, Bottom, Normal = Value
   }  
 
-  def exploreLattice(clauseTree : Tree[Either[NormClause, RelationSymbol]],
+  def exploreLattice(clauseTree     : Tree[Either[NormClause, RelationSymbol]],
                      decompositions : Seq[(List[Int], AbsLattice)],
-                     timeout : Long)
+                     timeout        : Long = Long.MaxValue,
+                     counterTimeout : Long = Long.MaxValue)
                     : ((Tree[Seq[ConstantTerm]],
                              Seq[(Tree[Conjunction], TermOrder)]),
                        ExplorationResult.Value) =
@@ -303,13 +307,33 @@ object TemplateInterpolator {
         (xa_consts map (i(_)), x_consts map (i(_)), xb_consts map (i(_)))
       }).unzip3
 
-      val feasibleAbstractions = abstraction.lSearch(obj => scope {
+      // We add the number of calls to the BitSetLattice.latticeOrder function,
+      // which is a good measure for how much work has been done in
+      // interpolant search.
+
+      OpCounters.init
+      def timeApproximation =
+        counterTimeApproximation +
+        OpCounters(BitSetLattice.BitSetLatticeLTEQ) / 1000l
+
+      val startCount = timeApproximation
+      val startTime = System.currentTimeMillis
+
+      val timeoutChecker =
+        () => (timeApproximation - startCount > counterTimeout) ||
+              (System.currentTimeMillis - startTime > timeout)
+
+      val feasibleAbstractions =
+        abstraction.lSearch(obj => scope {
         Timeout.unfinished {
           for (a <- abstraction.asRelation(obj, xa_vocs, xb_vocs))
             !! (a)
           checkSat(false)
-          while (getStatus(100) == ProverStatus.Running)
+          while (getStatus(5) == ProverStatus.Running) {
             Timeout.check
+          }
+          // For determinism, we need to check for timeouts one last time.
+          Timeout.check
           ??? == ProverStatus.Unsat 
         } {
           case x : Any => {
@@ -318,8 +342,15 @@ object TemplateInterpolator {
           }
         }
       },
-      timeout
+      timeoutChecker
       ).toList
+
+      val endCount = timeApproximation
+      val endTime = System.currentTimeMillis
+
+      if (lazabs.GlobalParameters.get.log) {
+        println(s"(${endTime - startTime}ms, ${endCount - startCount}ops)")
+      }
 
       // Demo of printing costs
       //val costs = for(f <- feasibleAbstractions) yield {
@@ -770,9 +801,10 @@ object TemplateInterpolator {
 
 
   private def createAbstractConstraintTreesGen(
-                clauseTree : Tree[Either[NormClause, RelationSymbol]],
-                absMap : AbstractionMap,
-                timeout : Long
+                clauseTree     : Tree[Either[NormClause, RelationSymbol]],
+                absMap         : AbstractionMap,
+                timeout        : Long,
+                counterTimeout : Long
               )
               : Option[(Tree[Seq[ConstantTerm]],
                         Seq[(Tree[Conjunction], TermOrder)])] = {
@@ -935,10 +967,10 @@ object TemplateInterpolator {
 
     if (lazabs.GlobalParameters.get.log) {
       println
-      println("Searching for interpolation abstractions ...")
+      print("Searching for interpolation abstractions ... ")
     }
 
-    Some(exploreLattice(clauseTree, decompositions, timeout)._1)
+    Some(exploreLattice(clauseTree, decompositions, timeout, counterTimeout)._1)
   }
 
 

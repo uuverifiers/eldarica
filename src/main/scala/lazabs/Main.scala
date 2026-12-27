@@ -109,7 +109,8 @@ class GlobalParameters extends Cloneable {
   var templateBasedInterpolation = true
   var templateBasedInterpolationType : AbstractionType.Value =
     AbstractionType.RelationalEqs2
-  var templateBasedInterpolationTimeout = 500
+  var templateBasedInterpolationTimeout : Long = 5000
+  var templateBasedInterpolationCounterTimeout : Long = 500
   var portfolio = GlobalParameters.Portfolio.None
   var templateBasedInterpolationPrint = false
   var cegarHintsFile : String = ""
@@ -206,6 +207,7 @@ class GlobalParameters extends Cloneable {
     that.templateBasedInterpolation = this.templateBasedInterpolation
     that.templateBasedInterpolationType = this.templateBasedInterpolationType
     that.templateBasedInterpolationTimeout = this.templateBasedInterpolationTimeout
+    that.templateBasedInterpolationCounterTimeout = this.templateBasedInterpolationCounterTimeout
     that.portfolio = this.portfolio
     that.templateBasedInterpolationPrint = this.templateBasedInterpolationPrint
     that.cegarHintsFile = this.cegarHintsFile
@@ -436,7 +438,11 @@ object Main {
       }
       case tTimeout :: rest if (tTimeout.startsWith("-abstractTO:")) =>
         templateBasedInterpolationTimeout =
-          (java.lang.Float.parseFloat(tTimeout.drop(12)) * 1000).toInt;
+          (java.lang.Float.parseFloat(tTimeout.drop(12)) * 1000).toLong;
+        arguments(rest)
+
+      case tTimeout :: rest if (tTimeout.startsWith("-abstractCTO:")) =>
+        templateBasedInterpolationCounterTimeout = tTimeout.drop(13).toLong;
         arguments(rest)
 
       case tFile :: rest if (tFile.startsWith("-hints:")) => {
@@ -574,7 +580,8 @@ object Main {
 //          " -abstract\tUse interpolation abstraction for better interpolants (default)\n" +
           " -abstract:t       Interp. abstraction: off, manual, term, oct,\n" +
           "                     relEqs, relIneqs, relEqs2 (default), relIneqs2\n" +
-          " -abstractTO:t     Timeout (s) for abstraction search (default: 0.5s)\n" +
+          " -abstractTO:t     Timeout (s) for abstraction search (default: 5s)\n" +
+          " -abstractCTO:n    Counter timeout for abstraction search (default: 500 ops)\n" +
           " -abstractPO       Run with and w/o interpolation abstraction in parallel\n" +
           " -portfolio        Run different standard configurations in parallel\n" +
           " -splitClauses:n   Aggressiveness when splitting disjunctions in clauses\n" +

@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2011-2016 Philipp Ruemmer and Pavle Subotic.
+ * Copyright (c) 2011-2026 Philipp Ruemmer and Pavle Subotic.
  * All rights reserved.
  * 
  * Redistribution and use in source and binary forms, with or without
@@ -38,7 +38,7 @@ import ap.terfor.linearcombination.LinearCombination
 import ap.terfor.equations.ReduceWithEqs
 import ap.parser.{ITerm, IExpression, IFormula, IBoolLit, IVariable, InputAbsy2Internal}
 import ap.util.{LRUCache, PeekIterator}
-import ap.util.Timeout
+import ap.util.{Timeout, OpCounters}
 
 import scala.collection.mutable.{ArrayBuffer, HashSet => MHashSet,
                                  HashMap => MHashMap, BitSet => MBitSet}
@@ -154,6 +154,7 @@ trait AbsLattice
 
   //////////////////////////////////////////////////////////////////////////////
 
+  // TODO: replace with Set-Trie
   private class FeasibilityCache(isFeasible: LatticeObject => Boolean) {
     private val cachedFeasible, cachedInfeasible = new ArrayBuffer[LatticeObject]
 
@@ -187,12 +188,11 @@ trait AbsLattice
     }
   }
 
-  private class Timeouter(timeout : Long) {
-    private val startTime = System.currentTimeMillis
+  private class Timeouter(timeoutChecker : () => Boolean) {
     private var printedTimeout = false
 
     def apply =
-      if (System.currentTimeMillis > startTime + timeout) {
+      if (timeoutChecker()) {
         if (!printedTimeout) {
           if (shouldPrintInterpolationAbstraction)
             print(" TIMEOUT")
@@ -207,8 +207,8 @@ trait AbsLattice
   //////////////////////////////////////////////////////////////////////////////
 
   def cheapSearch(isFeasible: LatticeObject => Boolean,
-                  timeout : Long = Int.MaxValue) : Seq[LatticeObject] = {
-    val objs = search(isFeasible, timeout)
+                  timeoutChecker : () => Boolean) : Seq[LatticeObject] = {
+    val objs = search(isFeasible, timeoutChecker)
     if(objs.isEmpty) return Seq.empty
     val objsCost = objs.map(o => (o, cost(o)))
     val minEllst = objsCost.unzip._2 : Seq[Int]
@@ -228,10 +228,10 @@ trait AbsLattice
    * Beware : starts from top unlike the paper
    */
   def search(isFeasible: LatticeObject => Boolean,
-             timeout : Long = Int.MaxValue) : Seq[LatticeObject] = {
+             timeoutChecker : () => Boolean) : Seq[LatticeObject] = {
     implicit val randGen = new Random (654321)
 
-    val timeIsOut = new Timeouter(timeout)
+    val timeIsOut = new Timeouter(timeoutChecker)
     val cheapIsFeasible = new FeasibilityCache(isFeasible)
 
     def minimize(elem : LatticeObject) : LatticeObject = {
@@ -297,10 +297,10 @@ trait AbsLattice
    * Beware : starts from top unlike the paper
    */
   def lSearch(isFeasible: LatticeObject => Boolean,
-              timeout : Long = Int.MaxValue) : Seq[LatticeObject] = {
+              timeoutChecker : () => Boolean) : Seq[LatticeObject] = {
     implicit val randGen = new Random (765432)
 
-    val timeIsOut = new Timeouter(timeout)
+    val timeIsOut = new Timeouter(timeoutChecker)
     val cheapIsFeasible = new FeasibilityCache(isFeasible)
 
     def cheapIsFeasibleWithTO(elem : LatticeObject) : Boolean =
@@ -682,7 +682,14 @@ class ProductLattice[A <: AbsLattice, B <: AbsLattice] private (val a : A, val b
 
 ////////////////////////////////////////////////////////////////////////////////
 
+object BitSetLattice {
+
+  case object BitSetLatticeLTEQ extends OpCounters.Counter
+
+}
+
 abstract class BitSetLattice(width : Int, val name : String) extends AbsLattice {
+  import BitSetLattice._
 
   val arity : Int
 
@@ -699,15 +706,21 @@ abstract class BitSetLattice(width : Int, val name : String) extends AbsLattice 
     "<" + (for (i <- o) yield pp(i)).mkString(", ") + ">"
 
   val latticeOrder = new PartialOrdering[LatticeObject] {
-    def tryCompare(x: LatticeObject, y: LatticeObject) =
+    def tryCompare(x: LatticeObject, y: LatticeObject) = {
+      OpCounters.inc(BitSetLatticeLTEQ)
+      OpCounters.inc(BitSetLatticeLTEQ)
       (x subsetOf y, y subsetOf x) match {
         case (true, true)  => Some(0)
         case (true, false) => Some(-1)
         case (false, true) => Some(1)
         case _ => None
       }
+    }
 
-    def lteq(x: LatticeObject, y: LatticeObject) = x subsetOf y
+    def lteq(x: LatticeObject, y: LatticeObject) = {
+      OpCounters.inc(BitSetLatticeLTEQ)
+      x subsetOf y
+    }
   }
 
   val top = BitSet((0 until width): _*)

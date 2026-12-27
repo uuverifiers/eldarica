@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2011-2025 Hossein Hojjat and Philipp Ruemmer.
+ * Copyright (c) 2011-2026 Hossein Hojjat and Philipp Ruemmer.
  * All rights reserved.
  * 
  * Redistribution and use in source and binary forms, with or without
@@ -511,7 +511,8 @@ class CEGARHornWrapper(unsimplifiedClauses   : Seq[Clause],
       else
         new Interpolators.TemplateInterpolator(
           fullAbstractionMap,
-          GlobalParameters.get.templateBasedInterpolationTimeout)
+          GlobalParameters.get.templateBasedInterpolationTimeout,
+          GlobalParameters.get.templateBasedInterpolationCounterTimeout)
     } else {
       Interpolators.DagInterpolator
     }
