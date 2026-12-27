@@ -55,11 +55,12 @@ object Interpolators {
   /**
    * Predicate generator implemented using interpolation abstraction.
    */
-  class TemplateInterpolator(absMap : AbstractionMap,
-                             timeout : Long) extends PredicateGenerator {
+  class TemplateInterpolator(absMap         : AbstractionMap,
+                             timeout        : Long,
+                             counterTimeout : Long) extends PredicateGenerator {
     val intObj =
       lazabs.horn.predgen.TemplateInterpolator.
-        interpolatingPredicateGenCEXAbsGen(absMap, timeout)
+        interpolatingPredicateGenCEXAbsGen(absMap, timeout, counterTimeout)
       
     def apply(dag : ClauseDag) : Either[PredicateMap, Counterexample] =
       intObj(dag)
@@ -74,6 +75,7 @@ object Interpolators {
     if (params.templateBasedInterpolation) {
       constructTemplatePredGen(clauses,
                                params.templateBasedInterpolationTimeout,
+                               params.templateBasedInterpolationCounterTimeout,
                                params.templateBasedInterpolationType,
                                EmptyVerificationHints)
     } else {
@@ -84,7 +86,8 @@ object Interpolators {
    * Construct a predicate generator 
    */
   def constructTemplatePredGen(clauses              : Seq[HornClauses.Clause],
-                               interpolationTimeout : Int,
+                               interpolationTimeout        : Long,
+                               interpolationCounterTimeout : Long,
                                autoAbstractionType  : AbstractionType.Value,
                                hints                : VerificationHints)
                                                     : PredicateGenerator = {
@@ -99,7 +102,8 @@ object Interpolators {
       abstractionBuilder.abstractionRecords
     val fullAbstractionMap =
       AbstractionRecord.mergeMaps(hintsAbstraction, autoAbstractionMap)
-    new TemplateInterpolator(fullAbstractionMap, interpolationTimeout)
+    new TemplateInterpolator(fullAbstractionMap,
+                             interpolationTimeout, interpolationCounterTimeout)
   }
 
 }

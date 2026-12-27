@@ -94,8 +94,10 @@ object HornAPI {
       AbstractionType.RelationalEqs2
     val verificationHints : VerificationHints =
       EmptyVerificationHints
-    val templateBasedInterpolationTimeout : Int =
+    val templateBasedInterpolationCounterTimeout : Long =
       500
+    val templateBasedInterpolationTimeout : Long =
+      5000
   }
 
   sealed trait SymexStrategy
@@ -131,7 +133,7 @@ class HornAPI(options : HornAPI.Options = new HornAPI.CEGAROptions) {
     val startTime = System.currentTimeMillis
     options.timeoutMS match {
       case Some(to) => () => {
-        if (System.currentTimeMillis - startTime > to.toLong)
+        if (System.currentTimeMillis - startTime > to)
           throw new TimeoutException
       }
       case None => () => {}
@@ -198,6 +200,7 @@ class HornAPI(options : HornAPI.Options = new HornAPI.CEGAROptions) {
           Interpolators.constructTemplatePredGen(
             newClauses,
             templateBasedInterpolationTimeout,
+            templateBasedInterpolationCounterTimeout,
             abstractionType,
             allHints)
         val predAbs =
