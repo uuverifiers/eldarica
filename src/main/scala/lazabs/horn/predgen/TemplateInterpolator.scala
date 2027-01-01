@@ -37,7 +37,7 @@ import lazabs.horn.abstractions.{AbsLattice, TermSubsetLattice, ProductLattice,
                                  AbstractionRecord, AbstractionLattice}
 import AbstractionRecord.AbstractionMap
 
-import lattopt.algorithms.{Algorithms, AnytimeResult}
+import lattopt.algorithms.{Algorithms, AnytimeResult, SearchTimeout}
 import lattopt.util.SeededRandomDataSource
 
 import ap.basetypes.IdealInt
@@ -449,10 +449,14 @@ object TemplateInterpolator {
               !! (and(candidates.instantiate(xa_vocs, xb_vocs)))
               checkSat(false)
               while (getStatus(5) == ProverStatus.Running) {
-                Timeout.check
+                if (timeoutChecker()) {
+                  stop
+                  throw new SearchTimeout
+                }
               }
               // For determinism, we need to check for timeouts one last time.
-              Timeout.check
+              if (timeoutChecker())
+                throw new SearchTimeout
               ??? == ProverStatus.Unsat 
             }
           }
