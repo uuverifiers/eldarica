@@ -64,7 +64,7 @@ import SimpleAPI.{ProverStatus, TimeoutException}
 object PetriInterpolator {
 
   import TerForConvenience._
-  import TemplateInterpolator.{ExplorationResult, VocabularyTree, ConstraintTree,
+  import TemplateInterpolator.{ExplorationResult, VocabularyTree,
                                ClauseTree, ConstraintRecord}
 
   def interpolatingPredicateGenCEXAbsPetri(allActions : Seq[List[Int]],

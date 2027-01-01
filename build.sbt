@@ -168,6 +168,7 @@ lazy val root = (project in file(".")).
       case "2.11.12" => "-optimise"
       case "2.12.21" => "-opt:_"
     }}).value,
+    javacOptions ++= Seq("-source", "17", "-target", "17"),
 //
     assembly / test := None,
     Test / parallelExecution := false,

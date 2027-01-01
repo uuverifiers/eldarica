@@ -35,7 +35,7 @@ import ap.terfor.preds.Predicate
 import scala.collection.mutable.{HashMap => MHashMap}
 
 object AbstractionRecord {
-  def apply(pair : (Iterable[Predicate], AbsLattice)) =
+  def apply(pair : (Iterable[Predicate], AbstractionLattice.ALattice)) =
     new AbstractionRecord {
       val loopBody = pair._1.toSet
       val lattice = pair._2
@@ -59,21 +59,21 @@ abstract class AbstractionRecord {
   override def toString = s"AbstractionRecord($loopBody, $lattice)"
 
   val loopBody : Set[Predicate]
-  val lattice : AbsLattice
+  val lattice : AbstractionLattice.ALattice
   // how often does a predicate have to occur in a counterexample before
   // interpolation abstraction is applied
   val loopIterationAbstractionThreshold : Int
 
   def merge(that : AbstractionRecord) : AbstractionRecord =
-    if (this.lattice.isUnit) {
+    if (AbstractionLattice.isUnitLattice(this.lattice)) {
       that
-    } else if (that.lattice.isUnit) {
+    } else if (AbstractionLattice.isUnitLattice(that.lattice)) {
       this
     } else {
       val x = this
       new AbstractionRecord {
         val loopBody = that.loopBody
-        val lattice = ProductLattice(x.lattice, that.lattice, true)
+        val lattice = AbstractionLattice.conj(x.lattice, that.lattice)
         val loopIterationAbstractionThreshold =
           x.loopIterationAbstractionThreshold min
           that.loopIterationAbstractionThreshold

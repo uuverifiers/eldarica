@@ -166,48 +166,41 @@ class LoopDetector(clauses : Seq[HornClauses.Clause]) {
             case _ : VerifHintTplElement => true
             case _ => false
           })) yield {
-       val preds = new ArrayBuffer[(IFormula, Int)]
-       val terms = new ArrayBuffer[(ITerm, Int)]
-       val ineqs = new ArrayBuffer[(ITerm, Int)]
-       var iterationThreshold : Option[Int] = None
+      val preds = new ArrayBuffer[(IFormula, Int)]
+      val terms = new ArrayBuffer[(ITerm, Int)]
+      val ineqs = new ArrayBuffer[(ITerm, Int)]
+      var iterationThreshold : Option[Int] = None
 
-       for (hint <- hints) hint match {
-         case VerifHintTplPred(f, cost) =>
-           preds += ((~f, cost))
-         case VerifHintTplPredPosNeg(f, cost) => {
-           preds += ((f, cost))
-           preds += ((~f, cost))
-         }
-         case VerifHintTplEqTerm(t, cost) =>
-           terms += ((t, cost))
-         case VerifHintTplInEqTerm(t, cost) =>
-           ineqs += ((t, cost))
-         case VerifHintTplInEqTermPosNeg(t, cost) => {
-           ineqs += ((t, cost))
-           ineqs += ((-t, cost))
-         }
-         case VerifHintTplIterationThreshold(thre) =>
-           iterationThreshold = Some(thre)
-         case _ =>
-           // nothing
-       }
+      for (hint <- hints) hint match {
+        case VerifHintTplPred(f, cost) =>
+          preds += ((~f, cost))
+        case VerifHintTplPredPosNeg(f, cost) => {
+          preds += ((f, cost))
+          preds += ((~f, cost))
+        }
+        case VerifHintTplEqTerm(t, cost) =>
+          terms += ((t, cost))
+        case VerifHintTplInEqTerm(t, cost) =>
+          ineqs += ((t, cost))
+        case VerifHintTplInEqTermPosNeg(t, cost) => {
+          ineqs += ((t, cost))
+          ineqs += ((-t, cost))
+        }
+        case VerifHintTplIterationThreshold(thre) =>
+          iterationThreshold = Some(thre)
+        case _ =>
+          // nothing
+      }
 
-       val lattices : List[AbsLattice] =
-         (if (preds.isEmpty) List()
-          else List(PredicateLattice(preds, head.name))) ++
-         (if (terms.isEmpty) List()
-          else List(TermSubsetLattice(terms, head.name))) ++
-         (if (ineqs.isEmpty) List()
-          else List(TermIneqLattice(ineqs, head.name)))
-
-       val latt = lattices reduceLeft (ProductLattice(_, _, true))
-
-       head -> (new AbstractionRecord {
-         val loopBody : Set[Predicate] = bodyPredicates(head).toSet
-         val lattice : AbsLattice = latt
-         val loopIterationAbstractionThreshold : Int =
-           iterationThreshold getOrElse 3
-       })
+      val latt =
+        AbstractionLattice.buildPredTermIneqLattice(head.name, preds, terms, ineqs)
+    
+      head -> (new AbstractionRecord {
+        val loopBody : Set[Predicate] = bodyPredicates(head).toSet
+        val lattice : AbstractionLattice.ALattice = latt
+        val loopIterationAbstractionThreshold : Int =
+          iterationThreshold getOrElse 3
+      })
      }).toMap
 
   /*
