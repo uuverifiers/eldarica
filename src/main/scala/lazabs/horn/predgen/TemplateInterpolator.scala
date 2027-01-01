@@ -77,6 +77,9 @@ object TemplateInterpolator {
 
   type PredGen           = ClauseDag => Either[PredicateMap, Counterexample]
 
+  val maxDecompositionNum= 10
+  val maxAbstractionNum  = 15
+
   object ExplorationResult extends Enumeration {
     val Timeout, Bottom, Normal = Value
   }  
@@ -94,6 +97,9 @@ object TemplateInterpolator {
       x => createAbstractConstraintTreesGen(x, absMap, timeout, counterTimeout),
       true) _
 
+  /**
+   * Generic version of the abstracting predicate generator.
+   */
   private[predgen]
     def abstractInterpolatingPredicateGen(
                 constraintGen : ClauseTree => Option[ConstraintRecord],
@@ -143,6 +149,11 @@ object TemplateInterpolator {
 
   //////////////////////////////////////////////////////////////////////////////
 
+  /**
+   * Given a counterexample and a set of possible templates for abstraction,
+   * search for appropriate weakenings of the constraints that lead to better
+   * interpolants.
+   */
   private def createAbstractConstraintTreesGen(clauseTree     : ClauseTree,
                                                absMap         : AbstractionMap,
                                                timeout        : Long,
@@ -183,6 +194,9 @@ object TemplateInterpolator {
 
   //////////////////////////////////////////////////////////////////////////////
 
+  /**
+   * Generic class for exploring abstraction lattices.
+   */
   abstract class LatticeExplorer[L](clauseTree     : ClauseTree,
                                     decompositions : Decompositions[L]) {
     type VocabularyTree = Tree[Either[Seq[ConstantTerm],
@@ -448,6 +462,7 @@ object TemplateInterpolator {
             filteredLattice)(filteredLattice.bottom, timeoutChecker)
         val feasibleAbstractions =
           feasibleAbstractionsSet.toSeq.sortBy(_.toString)
+                                 .take(maxAbstractionNum)
 
         val endCount = counterTimeApproximation
         val endTime = System.currentTimeMillis
@@ -514,6 +529,10 @@ object TemplateInterpolator {
 
   //////////////////////////////////////////////////////////////////////////////
 
+  /**
+   * Determine the points in a counterexample in which interpolation abstraction
+   * should be applied.
+   */
   private class DecompositionBuilder(clauseTree     : ClauseTree,
                                      absMap         : AbstractionMap) {
 
@@ -655,14 +674,12 @@ object TemplateInterpolator {
       }
     }
 
-    val maxProdSize = 10
-
 //    clauseTree.prettyPrint
 //    println("path is " + pathInfo)
 
     val decompositions : ADecompositions =
       getKthLoopHeadOccurrences(List(), clauseTree)._1.sortBy(p => p._1.size)
-                                                   .take(maxProdSize)
+                                                   .take(maxDecompositionNum)
 //      firstOccurrences(List(), Set(), clauseTree).take(maxProdSize)
 //      lastOccurrences(List(), clauseTree)._1.take(maxProdSize)
 //      firstN(5, List(), clauseTree).take(maxProdSize)
