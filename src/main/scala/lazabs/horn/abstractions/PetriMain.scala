@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2011-2023 Philipp Ruemmer. All rights reserved.
+ * Copyright (c) 2011-2026 Philipp Ruemmer. All rights reserved.
  * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -37,7 +37,7 @@ import ap.parser._
 import ap.util.CmdlParser
 import lazabs.horn.Util
 import lazabs.horn.bottomup.{HornClauses, HornPredAbs}
-import lazabs.horn.predgen.{TemplateInterpolator, PredicateGenerator,
+import lazabs.horn.predgen.{PetriInterpolator, PredicateGenerator,
                             Interpolators}
 
 import ap.SimpleAPI
@@ -541,7 +541,7 @@ class PetriMain {
                         PetriMain.accelerateIncreasingCycles ||
                         PetriMain.globalOrthogonalSpace)
                       PredicateGenerator.fromFunction(
-                      TemplateInterpolator.interpolatingPredicateGenCEXAbsPetri(
+                      PetriInterpolator.interpolatingPredicateGenCEXAbsPetri(
                         actionVectors,
                         PetriMain.accelerateSingleActions,
                         PetriMain.accelerateIncreasingCycles,

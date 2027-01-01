@@ -60,7 +60,7 @@ object Interpolators {
                              counterTimeout : Long) extends PredicateGenerator {
     val intObj =
       lazabs.horn.predgen.TemplateInterpolator.
-        interpolatingPredicateGenCEXAbsGen(absMap, timeout, counterTimeout)
+        abstractingPredGen(absMap, timeout, counterTimeout)
       
     def apply(dag : ClauseDag) : Either[PredicateMap, Counterexample] =
       intObj(dag)
